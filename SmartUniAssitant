@@ -1,0 +1,266 @@
+import java.awt.*;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+public class SmartUniAssist {
+    JFrame frame;
+    String currentStudentName = "Not Set", currentRole = "Student";
+    double totalQualityPoints = 0, totalCredits = 0;
+
+    public SmartUniAssist() {
+        frame = new JFrame("SmartUniAssist - University Assistant");
+        frame.setSize(760, 540);
+        frame.setLocationRelativeTo(null);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        JLabel header = new JLabel("  SmartUniAssist | Academic, CGPA & Study Planner");
+        header.setOpaque(true);
+        header.setBackground(new Color(25, 42, 86));
+        header.setForeground(Color.WHITE);
+        header.setFont(new Font("SansSerif", Font.BOLD, 15));
+        frame.add(header, BorderLayout.NORTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("1. Profile & Role", profile());
+        tabs.addTab("2. Uni Info & Notices", info());
+        tabs.addTab("3. CGPA Calculator", cgpa());
+        tabs.addTab("4. Study Planner", planner());
+
+        frame.add(tabs);
+        frame.setVisible(true);
+    }
+
+    JLabel label(JPanel p, String s, int x, int y, int w) {
+        JLabel l = new JLabel(s);
+        l.setBounds(x, y, w, 25);
+        p.add(l);
+        return l;
+    }
+
+    JTextField field(JPanel p, int x, int y, int w) {
+        JTextField f = new JTextField();
+        f.setBounds(x, y, w, 25);
+        p.add(f);
+        return f;
+    }
+
+    JButton button(JPanel p, String s, int x, int y, int w) {
+        JButton b = new JButton(s);
+        b.setBounds(x, y, w, 28);
+        p.add(b);
+        return b;
+    }
+
+    JPanel profile() {
+        JPanel p = new JPanel(null);
+        String[] names = {"Name:", "Student ID:", "Batch & Sec:"};
+        JTextField[] f = new JTextField[3];
+
+        for (int i = 0; i < 3; i++) {
+            label(p, names[i], 25, 25 + i * 35, 100);
+            f[i] = field(p, 130, 25 + i * 35, 200);
+        }
+
+        label(p, "User Role:", 25, 130, 100);
+        JComboBox<String> role = new JComboBox<>(
+            new String[]{"Student", "CR / Moderator", "Admin"});
+        role.setBounds(130, 130, 200, 25);
+        p.add(role);
+
+        JTextArea area = new JTextArea("Profile not saved yet.");
+        area.setEditable(false);
+        area.setBounds(25, 215, 680, 190);
+        p.add(area);
+
+        button(p, "Save Profile", 130, 170, 130).addActionListener(e -> {
+            String name = f[0].getText().trim();
+            String id = f[1].getText().trim();
+            String batch = f[2].getText().trim();
+            String r = (String) role.getSelectedItem();
+
+            if (name.isEmpty() || id.isEmpty()) {
+                JOptionPane.showMessageDialog(frame, "Enter Name and Student ID.");
+                return;
+            }
+
+            currentStudentName = name;
+            currentRole = r;
+            String permission = r.equals("Student")
+                ? "- View routine, notices, resources, calculate CGPA, manage personal study tasks."
+                : "- All Student rights + post/update notices, routine updates, and verify resources.";
+
+            area.setText("=== Active User Profile ===\nName: " + name +
+                "\nStudent ID: " + id + "\nBatch/Sec: " +
+                (batch.isEmpty() ? "N/A" : batch) +
+                "\nRole: " + r + "\n\nAccess Permissions:\n" + permission);
+        });
+        return p;
+    }
+
+    JPanel info() {
+        JPanel p = new JPanel(null);
+        label(p, "Category:", 25, 20, 80);
+
+        String[] categories = {"All Info", "Class Routine",
+            "Notices & Deadlines", "Resources & Q-Bank", "Faculty Info"};
+
+        JComboBox<String> category = new JComboBox<>(categories);
+        category.setBounds(110, 20, 180, 25);
+        p.add(category);
+
+        JTextField notice = field(p, 135, 58, 380);
+        label(p, "Add Notice/Info:", 25, 58, 110);
+
+        JTextArea area = new JTextArea();
+        area.setEditable(false);
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setBounds(25, 98, 690, 315);
+        p.add(scroll);
+
+        String[] data = {
+            "[Class Routine] Sun: OOP (Room E-3), BS&P (Room E-3)",
+            "[Class Routine] Mon: OOP (Room 402), BS&P (Room 402)",
+            "[Notices & Deadlines] Final term registration closes Thursday. Lab report submission due Monday.",
+            "[Resources & Q-Bank] Past 3 semesters Final question bank & lab templates available in Drive.",
+            "[Faculty Info] Bushra Azmat Hussain (OOP) - Room 402, Counseling: Tue 11:00 AM - 1:00 PM."
+        };
+
+        area.setText(String.join("\n\n", data));
+
+        button(p, "Show Info", 305, 20, 110).addActionListener(e -> {
+            String selected = (String) category.getSelectedItem();
+            StringBuilder result = new StringBuilder();
+
+            for (String item : data)
+                if (selected.equals("All Info") || item.startsWith("[" + selected + "]"))
+                    result.append(item).append("\n\n");
+
+            area.setText(result.length() == 0 ?
+                "No entries found under " + selected : result.toString());
+        });
+
+        button(p, "Post Update", 525, 58, 120).addActionListener(e -> {
+            String text = notice.getText().trim();
+            if (text.isEmpty()) {
+                JOptionPane.showMessageDialog(frame, "Write a notice first.");
+                return;
+            }
+            area.append("\n\n[Notices & Deadlines] (" + currentStudentName +
+                " - " + currentRole + "): " + text);
+            notice.setText("");
+        });
+        return p;
+    }
+
+    JPanel cgpa() {
+        JPanel p = new JPanel(null);
+        label(p, "Course:", 25, 20, 70);
+        JTextField course = field(p, 85, 20, 130);
+        label(p, "Credit:", 225, 20, 55);
+        JTextField credit = field(p, 275, 20, 65);
+        label(p, "Grade Point:", 350, 20, 85);
+        JTextField point = field(p, 435, 20, 65);
+
+        DefaultTableModel model = new DefaultTableModel(
+            new String[]{"Course", "Credit", "Grade Point", "Quality Points"}, 0);
+        JTable table = new JTable(model);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBounds(25, 58, 690, 175);
+        p.add(scroll);
+
+        JLabel result = label(p, "Current CGPA: 0.00 | Total Credits: 0.0", 25, 245, 450);
+        result.setFont(new Font("SansSerif", Font.BOLD, 13));
+
+        button(p, "Add Course", 515, 20, 120).addActionListener(e -> {
+            try {
+                String name = course.getText().trim();
+                double c = Double.parseDouble(credit.getText().trim());
+                double g = Double.parseDouble(point.getText().trim());
+
+                if (name.isEmpty() || c <= 0 || g < 0 || g > 4) {
+                    JOptionPane.showMessageDialog(frame, "Enter valid course, credit and grade point.");
+                    return;
+                }
+
+                double qp = c * g;
+                totalQualityPoints += qp;
+                totalCredits += c;
+                model.addRow(new Object[]{name, c, g, String.format("%.2f", qp)});
+                result.setText(String.format("Current CGPA: %.2f | Total Credits: %.1f",
+                    totalQualityPoints / totalCredits, totalCredits));
+
+                course.setText("");
+                credit.setText("");
+                point.setText("");
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(frame, "Enter valid numeric values.");
+            }
+        });
+
+        button(p, "Reset Courses", 575, 245, 140).addActionListener(e -> {
+            model.setRowCount(0);
+            totalQualityPoints = 0;
+            totalCredits = 0;
+            result.setText("Current CGPA: 0.00 | Total Credits: 0.0");
+        });
+
+        return p;
+    }
+
+    JPanel planner() {
+        JPanel p = new JPanel(null);
+        label(p, "Task / Quiz:", 25, 20, 85);
+        JTextField task = field(p, 110, 20, 210);
+        label(p, "Due / Slot:", 330, 20, 75);
+        JTextField due = field(p, 405, 20, 120);
+
+        JComboBox<String> priority = new JComboBox<>(new String[]{"High", "Medium", "Low"});
+        priority.setBounds(535, 20, 85, 25);
+        p.add(priority);
+
+        DefaultTableModel model = new DefaultTableModel(
+            new String[]{"Task / Quiz", "Due / Slot", "Priority", "Status"}, 0);
+        JTable table = new JTable(model);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBounds(25, 58, 690, 260);
+        p.add(scroll);
+
+        button(p, "Add Task", 628, 20, 90).addActionListener(e -> {
+            String t = task.getText().trim();
+            String d = due.getText().trim();
+
+            if (t.isEmpty()) {
+                JOptionPane.showMessageDialog(frame, "Enter a task or quiz name.");
+                return;
+            }
+
+            model.addRow(new Object[]{t, d.isEmpty() ? "Today" : d,
+                priority.getSelectedItem(), "Pending"});
+            task.setText("");
+            due.setText("");
+        });
+
+        button(p, "Mark Completed", 25, 332, 150).addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) {
+                JOptionPane.showMessageDialog(frame, "Select a task row first.");
+                return;
+            }
+            model.setValueAt("Completed", row, 3);
+        });
+
+        button(p, "Delete Selected", 190, 332, 145).addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) {
+                JOptionPane.showMessageDialog(frame, "Select a task row to delete.");
+                return;
+            }
+            model.removeRow(row);
+        });
+        return p;
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new SmartUniAssist());
+    }
+}
